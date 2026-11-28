@@ -6,13 +6,14 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.parse import urlsplit
 from geoip import GeoSets
 from server_rules import bindings, compile_rules
+from network_inventory import header as inventory_header
 
 ROOT=Path('/etc/pterohub-firewall'); CONFIG=ROOT/'config.json'; CACHE=ROOT/'last-good.json'; STATE=ROOT/'status.json'; CHAIN='PTEROHUB-FIREWALL'; LEGACY=ROOT/'legacy-takeover.json'
 IPT='/usr/sbin/iptables'; RESTORE='/usr/sbin/iptables-restore'
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs): raise RuntimeError('HTTP redirects are not accepted')
-def run(args, data=None):
-    p=subprocess.run(args,input=data,text=True,capture_output=True,timeout=90,check=False)
+def run(args, data=None, timeout=90):
+    p=subprocess.run(args,input=data,text=True,capture_output=True,timeout=timeout,check=False)
     if p.returncode: raise RuntimeError(f'{Path(args[0]).name}: {p.stderr.strip()[:350]}')
     return p.stdout
 
@@ -106,8 +107,9 @@ def fetch(cfg,state):
     if parts.scheme!='https' or not parts.hostname or parts.username or parts.password or parts.query or parts.fragment or parts.path not in ('','/'): raise ValueError('panel_url must be a plain HTTPS origin')
     uuid=cfg['node_uuid']; token=cfg['token']
     if not re.fullmatch(r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}',uuid) or not re.fullmatch(r'[a-f0-9]{64}',token): raise ValueError('invalid node credentials')
-    headers={'Authorization':'Bearer '+token,'Accept':'application/json','User-Agent':'PteroHub-Firewall/1.1.0','X-Firewall-Version':'1.1.0','X-Firewall-Applied':str(state.get('revision','')),'X-Firewall-Status':(str(state.get('message',''))+counts())[:500].encode('ascii','replace').decode().replace('\n',' ').replace('\r',' ')}
+    headers={'Authorization':'Bearer '+token,'Accept':'application/json','User-Agent':'Pterodactyl-Firewall/1.1.1','X-Firewall-Version':'1.1.1','X-Firewall-Applied':str(state.get('revision','')),'X-Firewall-Status':(str(state.get('message',''))+counts())[:500].encode('ascii','replace').decode().replace('\n',' ').replace('\r',' ')}
     headers['X-Firewall-Server-Stats']=server_counts()
+    headers['X-Firewall-Docker-Inventory']=inventory_header(lambda args: run(args,timeout=5))
     req=Request(f'{url}/extensions/firewall-manager/agent/{uuid}',headers=headers)
     with build_opener(NoRedirect()).open(req,timeout=12) as res:
         raw=res.read(1024*1024+1)

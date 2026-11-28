@@ -18,7 +18,9 @@ class ServerController {
     public function show(Request $r,Server $server) {
         abort_unless($this->access($r,$server)['enabled'],403,'Firewall access is not enabled for this server.');
         $node=$server->node->uuid; $n=self::nodeRow($node)->first(); $row=self::row($server->uuid)->first(); $allocations=ServerPolicy::allocations($server);
-        return ['allocations'=>$allocations,'policy'=>ServerPolicy::current(json_decode($row->policy??'[]',true),$allocations),'revision'=>(int)$n->revision,'applied_revision'=>$n->applied_revision,'last_seen'=>$n->last_seen,'counters'=>(json_decode($n->server_stats??'{}',true)[$server->uuid]??null)];
+        // Expose only port/protocol/mode metadata; never expose global source lists or private networks.
+        $global=[]; foreach((json_decode($n->policy??'{}',true)['profiles']??[]) as $p) { if(!$p['enabled']) continue; $ports=explode(':',$p['port']); if(!array_filter($allocations,fn($a)=>$a['port']>=(int)$ports[0]&&$a['port']<=(int)end($ports))) continue; $global[]=['name'=>$p['name'],'mode'=>$p['mode'],'protocol'=>$p['protocol'],'from'=>(int)$ports[0],'to'=>(int)end($ports)]; }
+        return ['global_profiles'=>$global,'allocations'=>$allocations,'policy'=>ServerPolicy::current(json_decode($row->policy??'[]',true),$allocations),'revision'=>(int)$n->revision,'applied_revision'=>$n->applied_revision,'last_seen'=>$n->last_seen,'contact_age_seconds'=>$n->last_seen?max(0,now()->timestamp-\Illuminate\Support\Carbon::parse($n->last_seen)->timestamp):null,'counters'=>(json_decode($n->server_stats??'{}',true)[$server->uuid]??null)];
     }
     public function save(Request $r,Server $server) {
         abort_unless($this->access($r,$server)['enabled'],403,'Firewall access is not enabled.');
@@ -37,7 +39,7 @@ class ServerController {
     }
     public function adminServers(string $uuid) {
         $node=Node::query()->where('uuid',$uuid)->firstOrFail(); $rows=DB::table(self::TABLE)->where('node_uuid',$uuid)->get()->keyBy('server_uuid');
-        return Server::query()->where('node_id',$node->id)->orderBy('name')->get()->map(fn($s)=>['uuid'=>$s->uuid,'name'=>$s->name,'enabled'=>self::enabled($rows->get($s->uuid),$s,$uuid),'allocations'=>ServerPolicy::allocations($s)]);
+        return Server::query()->where('node_id',$node->id)->orderBy('name')->get()->map(fn($s)=>['uuid'=>$s->uuid,'name'=>$s->name,'enabled'=>self::enabled($rows->get($s->uuid),$s,$uuid),'allocations'=>ServerPolicy::allocations($s),'policy'=>self::enabled($rows->get($s->uuid),$s,$uuid)?ServerPolicy::current(json_decode($rows->get($s->uuid)->policy??'[]',true),ServerPolicy::allocations($s)):[]]);
     }
     public function delegate(Request $r,string $uuid,string $serverUuid) {
         $node=Node::query()->where('uuid',$uuid)->firstOrFail(); $enabled=$r->validate(['enabled'=>'required|boolean'])['enabled']; $enabled=(bool)$enabled;

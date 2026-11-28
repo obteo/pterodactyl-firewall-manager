@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const src=fs.readFileSync(new URL('../extension/dist/client.js',import.meta.url),'utf8');
+const ctx=vm.createContext({});
+vm.runInContext(src.slice(src.indexOf('const availableNetworks='),src.indexOf('function DestinationField'))+'\nthis.fn={availableNetworks,matchingNetworks,resolvedDestination,destinationMismatch,publishedProfiles};',ctx);
+const f=ctx.fn;
+const nets=[{name:'pterodactyl_nw',cidr:'172.18.0.0/16',ports:[['udp',28960,'172.18.0.3',28960]]},{name:'custom',cidr:'172.20.0.0/16',ports:[]}];
+const p={port:'28960',protocol:'udp',enabled:true,sources:[],destination:'',_destinationMode:'auto'};
+assert.equal(f.resolvedDestination(p,nets),'172.18.0.0/16');
+assert.equal(f.resolvedDestination(p,null),'');
+assert.equal(f.destinationMismatch({...p,_destinationMode:'manual',destination:'172.20.0.0/16'},nets),true);
+assert.equal(f.destinationMismatch({...p,_destinationMode:'manual',destination:'172.18.0.3/32'},nets),false);
+assert.equal(f.availableNetworks({contact_age_seconds:121,docker_inventory:{available:true,networks:nets}},false),null);
+assert.equal(f.publishedProfiles([p],nets)[0].auto_destination,true);
+nets[1].ports.push(['udp',28960,'172.20.0.3',28960]);
+assert.equal(f.resolvedDestination(p,nets),'');
+console.log('PASS 7 network editor checks');

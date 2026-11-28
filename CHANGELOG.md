@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.2.5
+- Align global profile controls in a responsive two-column grid; place destination network on its own full-width row.
+- Preserve and display saved CIDRs when inventory is unavailable, including older agents.
+- Show manual CIDR, sources and established-connection controls only when relevant; retain underlying draft values.
+- Move profile actions to a compact footer with an outlined delete control.
+- No backend, database or agent changes.
+
+## 1.2.4
+- Fix an extra closing parenthesis in the admin audit-history renderer that prevented the entire native JavaScript module from loading.
+- Validate the complete ES module before packaging, not only isolated helper functions.
+- No agent, policy, or database changes.
+
+## 1.2.3
+- Restore Firewall Manager as the Panel extension/menu/title; public project remains Pterodactyl Firewall.
+- Collapse recent activity by default, display the latest ten events, preserve stored audit history.
+- Agent 1.1.1 reports read-only Docker bridge and actual translated port inventory.
+- Automatic destination selection for new global profiles, network picker, mismatch warning and server-side freshness/uniqueness check. Published global CIDRs remain fixed.
+- Add nullable node inventory column and safe in-place agent upgrade command. Existing rules, tokens and agent 1.1.0 compatibility retained.
+
+## 1.2.2
+- Use native PageContentBlock for administrative gutters, page spacing, title and footer.
+- Constrain responsive grids, compact cards, badges and wrapping actions on narrow screens in both views.
+- No backend, agent or migration changes.
+
+## 1.2.1
+- Public name changed to Pterodactyl Firewall (unofficial extension); internal identifiers remain compatible.
+- Automatic status refresh every five seconds without replacing drafts; stale revisions require explicit reload.
+- Compact status badges and offline indicator after 120 seconds.
+- Read-only administrator view of published server rules and port-matched global profile summaries for server owners.
+- Neutral initial policy and clarified node installation/acknowledgement timing.
+- No agent or migration changes.
+
 ## 1.2.0
 - Native SDK cards, headings, buttons, form controls, status badges and alerts in admin and server views.
 - Responsive editor grids and consistent action colors.

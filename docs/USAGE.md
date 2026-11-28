@@ -8,3 +8,13 @@ Only after legacy takeover and successful agent checks, enable a disposable game
 
 
 Server rules use ascending numerical priority, per allocation, with TCP/UDP/both, IP/CIDR or country or any source. Default policies apply after rules. Server allow returns to Docker processing, not unconditional ACCEPT. Unmapped countries do not match GeoIP rules. To remove a rule, remove it in the editor and publish, then verify the applied revision and `ipset list -name`.
+
+## Live status and rule summaries
+
+The UI polls status every five seconds without replacing the editor. If a revision changes elsewhere, reload explicitly before publishing. The node agent reports its previously applied revision during its next request, so acknowledgement may lag application by one polling interval. The offline indicator means no contact for more than 120 seconds; a failed UI request is shown separately. Admins can expand published server rules; server owners see only global profile names, modes, protocols and matching ports, not global IP source lists or internal networks. A port match does not establish actual applicability.
+
+## Destination network detection
+
+Agent 1.1.1 reads actual Docker IPv4 bridge subnets and the Docker IPv4 NAT DNAT rules on each poll. The administrator-only editor can automatically match a profile's protocol and translated destination port/range to a unique subnet. New profiles default to Automatic, rather than a hard-coded subnet. If multiple networks match, no published container matches, inventory is unavailable, or data is stale (over 120 seconds), select a detected subnet or specify the CIDR manually. A mismatch between a manual CIDR and observed destinations prompts for confirmation. The server independently rechecks automatic selection at publication. The selected CIDR is then stored as a fixed global policy; network inventory never silently modifies existing published protection. If a global service changes networks or ports, review and republish its profile. For a specific game server, allocation-level rules already track Docker-confirmed endpoints at polling. The translated port may differ from the public port.
+
+The Recent changes section is collapsed by default and shows at most ten events. Full audit entries are retained in the database; no automatic deletion is performed.

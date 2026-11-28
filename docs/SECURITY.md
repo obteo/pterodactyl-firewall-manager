@@ -12,3 +12,5 @@
 
 
 Report suspected vulnerabilities privately to the repository maintainer. Do not include live tokens, addresses, or policy exports in public issues.
+
+The authenticated agent's inventory header is bounded and validated; it is available only in the administrator node response, not the client server API. Inventory failure does not alter policy or interrupt normal polling. Automatic selection is only a publication-time convenience, not a dynamic firewall guarantee. Always verify published destination coverage after network changes.

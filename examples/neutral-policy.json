@@ -1,0 +1,15 @@
+{
+  "profiles": [
+    {
+      "name": "Default",
+      "interface": "eth0",
+      "destination": "0.0.0.0/0",
+      "protocol": "both",
+      "port": "1:65535",
+      "mode": "blocklist",
+      "sources": [],
+      "enabled": true,
+      "established": false
+    }
+  ]
+}
