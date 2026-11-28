@@ -1,6 +1,6 @@
 # Pterodactyl Firewall
 
-**Version 1.2.5 · Pterodactyl 2.0 native extension · MIT**
+**Version 1.2.6 · Pterodactyl 2.0 native extension · MIT**
 
 Centralized IPv4 Docker forwarding firewall management for Pterodactyl Wings. Install the extension once on the Panel, then enroll an agent on each node. Manage node-wide protection and optionally delegate allocation-level policies to server owners. The Panel displays the extension as **Firewall Manager**; the public project is **Pterodactyl Firewall**.
 

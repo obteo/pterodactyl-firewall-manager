@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.6
+- Fix narrow-screen server access rows: keep server names and addresses above wrapping action buttons.
+- Preserve desktop layout and all firewall behavior.
+
 ## 1.2.5
 - Align global profile controls in a responsive two-column grid; place destination network on its own full-width row.
 - Preserve and display saved CIDRs when inventory is unavailable, including older agents.
