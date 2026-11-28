@@ -1,0 +1,46 @@
+{
+  "id": "firewall-manager",
+  "name": "Firewall Manager",
+  "version": "1.2.0",
+  "description": "Node and allocation-scoped IPv4 Docker firewall with GeoIP rules.",
+  "author": "PteroHub",
+  "icon": "shield",
+  "provider": "PteroHub\\Firewall\\Provider",
+  "autoload": {
+    "PteroHub\\Firewall\\": "src/"
+  },
+  "requires": {
+    "sdk": ">=2.0.0-beta.6 <3.0",
+    "php": ">=8.3"
+  },
+  "ui": {
+    "entry": "dist/client.js",
+    "mode": "native",
+    "prefix": "pfw",
+    "screens": [
+      {
+        "id": "firewall",
+        "area": "admin",
+        "path": "firewall-manager",
+        "nav": {
+          "label": "Firewall Manager",
+          "icon": "shield",
+          "order": 90
+        }
+      },
+      {
+        "id": "server-firewall",
+        "area": "server",
+        "path": "firewall",
+        "nav": {
+          "label": "Firewall",
+          "icon": "shield",
+          "order": 95
+        },
+        "when": {
+          "runtime": true
+        }
+      }
+    ]
+  }
+}

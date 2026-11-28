@@ -1,0 +1,9 @@
+[Unit]
+Description=Poll PteroHub Firewall policy
+[Timer]
+OnBootSec=20s
+OnUnitInactiveSec=30s
+AccuracySec=2s
+Unit=pterohub-firewall-poll.service
+[Install]
+WantedBy=timers.target

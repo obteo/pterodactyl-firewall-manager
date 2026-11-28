@@ -1,0 +1,13 @@
+[Unit]
+Description=Update PteroHub Firewall DB-IP Lite country data
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/pterohub-firewall/geoip.py --if-needed
+UMask=0077
+Nice=10
+TimeoutStartSec=300
+NoNewPrivileges=true
+ProtectHome=true
+PrivateTmp=true

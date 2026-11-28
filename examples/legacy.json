@@ -1,0 +1,79 @@
+{
+  "policy": {
+    "profiles": [
+      {
+        "name": "MariaDB UDP",
+        "interface": "eth0",
+        "destination": "172.18.0.0/16",
+        "protocol": "udp",
+        "port": "3306",
+        "mode": "drop",
+        "sources": [],
+        "enabled": true,
+        "established": false
+      },
+      {
+        "name": "MariaDB TCP",
+        "interface": "eth0",
+        "destination": "172.18.0.0/16",
+        "protocol": "tcp",
+        "port": "3306",
+        "mode": "allowlist",
+        "sources": [
+          "192.0.2.10",
+          "192.0.2.11",
+          "192.0.2.12",
+          "192.0.2.13",
+          "192.0.2.14",
+          "192.0.2.15",
+          "192.0.2.16",
+          "192.0.2.17",
+          "192.0.2.18",
+          "192.0.2.19"
+        ],
+        "enabled": true,
+        "established": true
+      },
+      {
+        "name": "CoD4 UDP",
+        "interface": "eth0",
+        "destination": "172.20.0.0/16",
+        "protocol": "udp",
+        "port": "28960",
+        "mode": "blocklist",
+        "sources": [
+          "198.51.100.0/24"
+        ],
+        "enabled": true,
+        "established": false
+      }
+    ]
+  },
+  "jumps": [
+    "-A DOCKER-USER -d 172.18.0.0/16 -i eth0 -p udp -m udp --dport 3306 -j DROP",
+    "-A DOCKER-USER -d 172.18.0.0/16 -i eth0 -p tcp -m tcp --dport 3306 -j MARIADB-FILTER",
+    "-A DOCKER-USER -d 172.20.0.0/16 -i eth0 -p udp -m udp --dport 28960 -j COD4-FILTER"
+  ],
+  "chains": {
+    "MARIADB-FILTER": [
+      "-N MARIADB-FILTER",
+      "-A MARIADB-FILTER -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A MARIADB-FILTER -s 192.0.2.10/32 -j ACCEPT",
+      "-A MARIADB-FILTER -s 192.0.2.11/32 -j ACCEPT",
+      "-A MARIADB-FILTER -s 192.0.2.12/32 -j ACCEPT",
+      "-A MARIADB-FILTER -s 192.0.2.13/32 -j ACCEPT",
+      "-A MARIADB-FILTER -s 192.0.2.14/32 -j ACCEPT",
+      "-A MARIADB-FILTER -s 192.0.2.15/32 -j ACCEPT",
+      "-A MARIADB-FILTER -s 192.0.2.16/32 -j ACCEPT",
+      "-A MARIADB-FILTER -s 192.0.2.17/32 -j ACCEPT",
+      "-A MARIADB-FILTER -s 192.0.2.18/32 -j ACCEPT",
+      "-A MARIADB-FILTER -s 192.0.2.19/32 -j ACCEPT",
+      "-A MARIADB-FILTER -j DROP"
+    ],
+    "COD4-FILTER": [
+      "-N COD4-FILTER",
+      "-A COD4-FILTER -s 198.51.100.0/24 -j DROP",
+      "-A COD4-FILTER -j RETURN"
+    ]
+  }
+}

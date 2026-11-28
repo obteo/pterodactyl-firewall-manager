@@ -1,0 +1,50 @@
+{
+  "profiles": [
+    {
+      "name": "MariaDB UDP",
+      "interface": "eth0",
+      "destination": "172.18.0.0/16",
+      "protocol": "udp",
+      "port": "3306",
+      "mode": "drop",
+      "sources": [],
+      "enabled": true,
+      "established": false
+    },
+    {
+      "name": "MariaDB TCP",
+      "interface": "eth0",
+      "destination": "172.18.0.0/16",
+      "protocol": "tcp",
+      "port": "3306",
+      "mode": "allowlist",
+      "sources": [
+        "192.0.2.10",
+        "192.0.2.11",
+        "192.0.2.12",
+        "192.0.2.13",
+        "192.0.2.14",
+        "192.0.2.15",
+        "192.0.2.16",
+        "192.0.2.17",
+        "192.0.2.18",
+        "192.0.2.19"
+      ],
+      "enabled": true,
+      "established": true
+    },
+    {
+      "name": "CoD4 UDP",
+      "interface": "eth0",
+      "destination": "172.20.0.0/16",
+      "protocol": "udp",
+      "port": "28960",
+      "mode": "blocklist",
+      "sources": [
+        "198.51.100.0/24"
+      ],
+      "enabled": true,
+      "established": false
+    }
+  ]
+}

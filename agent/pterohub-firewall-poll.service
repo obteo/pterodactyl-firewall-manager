@@ -1,0 +1,12 @@
+[Unit]
+Description=PteroHub Firewall fetch and apply policy
+Requires=docker.service
+After=docker.service pterohub-firewall-restore.service network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/pterohub-firewall/firewall_agent.py poll
+TimeoutStartSec=300
+UMask=0077
+NoNewPrivileges=true
+ProtectHome=true
+PrivateTmp=true
