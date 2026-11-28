@@ -1,4 +1,4 @@
-# PteroHub Firewall Manager
+# Pterodactyl 2.0 Firewall Manager
 
 **Version 1.2.0 · Pterodactyl 2.0 native extension · MIT**
 
