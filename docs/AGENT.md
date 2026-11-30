@@ -7,8 +7,8 @@ apt update
 apt install -y unzip ipset iptables python3
 (umask 077; iptables-save > /root/firewall-before-install.rules)
 cd /root
-unzip pterodactyl-firewall-1.3.2.zip
-cd pterodactyl-firewall-1.3.2/agent
+unzip pterodactyl-firewall-manager-main.zip
+cd pterodactyl-firewall-manager-main/agent
 bash install.sh
 python3 /opt/pterohub-firewall/firewall_agent.py check
 ```
@@ -49,8 +49,8 @@ Install Panel extension 1.3.2 first. Upload the matching full ZIP to the node, t
 
 ```sh
 cd /root
-unzip -o pterodactyl-firewall-1.3.2.zip
-cd pterodactyl-firewall-1.3.2/agent
+unzip -o pterodactyl-firewall-manager-main.zip
+cd pterodactyl-firewall-manager-main/agent
 bash install.sh --upgrade
 journalctl -u pterohub-firewall-poll.service -n 10 --no-pager
 ```
