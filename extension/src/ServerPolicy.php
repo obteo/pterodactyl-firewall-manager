@@ -38,9 +38,23 @@ class ServerPolicy {
                 $clean[]=['priority'=>$priority,'action'=>$action,'protocol'=>$protocol,'source'=>$source,'values'=>$values,'enabled'=>$enabled,'description'=>$desc];
             }
             usort($clean,fn($a,$b)=>$a['priority']<=>$b['priority']);
-            $out[]=['allocation_id'=>$id,'ip'=>$a['ip'],'port'=>$a['port'],'default_tcp'=>$tcp,'default_udp'=>$udp,'rules'=>$clean];
+            $out[]=['allocation_id'=>$id,'ip'=>$a['ip'],'port'=>$a['port'],'default_tcp'=>$tcp,'default_udp'=>$udp,'rules'=>$clean,'protections'=>self::protections($p['protections']??[]),'enabled'=>self::allocationEnabled($p)];
         }
         return $out;
+    }
+    private static function allocationEnabled(array $p): bool {
+        $v=$p['enabled']??true; if(!is_bool($v)) self::fail('Invalid allocation enabled flag.'); return $v;
+    }
+    public static function protections(mixed $items): array {
+        if(!is_array($items)||!array_is_list($items)||count($items)>6) self::fail('Maximum six protection rules per allocation.');
+        $out=[]; $seen=[];
+        foreach($items as $r) {
+            if(!is_array($r)) self::fail('Invalid protection.');
+            $type=$r['type']??null; $proto=$r['protocol']??null; $mode=$r['mode']??null; $rate=$r['rate']??null; $burst=$r['burst']??null;
+            if(!in_array($type,['source_rate','global_rate','syn_rate','new_rate','connection_limit','ttl','size'],true)||!in_array($proto,['tcp','udp'],true)||!in_array($mode,['monitor','enforce'],true)||!is_int($rate)||$rate<1||$rate>100000||!is_int($burst)||$burst<1||$burst>100000||($type==='syn_rate'&&$proto!=='tcp')||(in_array($type,['new_rate','connection_limit'],true)&&$proto!=='tcp')||($type==='ttl'&&$rate>255)||($type==='size'&&($rate<20||$rate>$burst||$burst>65535))||!is_bool($r['enabled']??true)) self::fail('Invalid protection fields.');
+            $key=$type.':'.$proto; if(isset($seen[$key])) self::fail('Duplicate protection type/protocol.'); $seen[$key]=true;
+            $out[]=['type'=>$type,'protocol'=>$proto,'mode'=>$mode,'rate'=>$rate,'burst'=>$burst,'enabled'=>$r['enabled']??true];
+        } return $out;
     }
     // Never reinterpret stored rules for an allocation reassigned or changed since publication.
     public static function current(array $policy,array $allocations): array {

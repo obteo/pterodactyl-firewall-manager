@@ -1,6 +1,6 @@
 # Pterodactyl Firewall
 
-**Version 1.2.6 · Pterodactyl 2.0 native extension · MIT**
+**Version 1.3.0 · Pterodactyl 2.0 native extension · MIT**
 
 Centralized IPv4 Docker forwarding firewall management for Pterodactyl Wings. Install the extension once on the Panel, then enroll an agent on each node. Manage node-wide protection and optionally delegate allocation-level policies to server owners. The Panel displays the extension as **Firewall Manager**; the public project is **Pterodactyl Firewall**.
 
@@ -38,7 +38,7 @@ Agents pull policy over HTTPS; the arrows represent policy delivery, not inbound
 
 ## Build and tests
 
-`python3 build.py` packages the extension from `extension/`. The bundled agent reports version 1.1.1. Older 1.1.0 agents remain compatible with existing policies but do not report network inventory. Run `cd agent && python3 -m unittest discover -v` and `php tests/server_policy.php`, `php tests/docker_inventory.php`, and `node tests/ui_networks.mjs` from the repository root (or return there after Python tests). The SDK is supplied by the Panel at runtime. No node modules or PHP vendor tree are bundled.
+`python3 build.py` packages the extension from `extension/`. The bundled agent reports version 1.2.0. Older 1.1.0 agents remain compatible with existing policies but do not report network inventory. Run `cd agent && python3 -m unittest discover -v` and `php tests/server_policy.php`, `php tests/docker_inventory.php`, and `node tests/ui_networks.mjs` from the repository root (or return there after Python tests). The SDK is supplied by the Panel at runtime. No node modules or PHP vendor tree are bundled.
 
 The 1.1.x baseline was exercised on a live node for global policy synchronization, delegated country-rule generation and removal. Version 1.2.3 introduced read-only Docker inventory, a nullable inventory column and automatic editor destination selection; browser rendering and live upgrade of this exact release remain to be tested. Real denied geographic traffic, strict tenant isolation, reboot persistence and all supported Panel versions have not been independently certified. Treat as a preview and stage before production.
 
@@ -49,3 +49,9 @@ MIT (see LICENSE). GeoIP dataset is not bundled. IP Geolocation by [DB-IP](https
 ## Upgrade and naming compatibility
 
 Pterodactyl Firewall is an unofficial third-party extension. Upgrades keep the original `firewall-manager` extension ID, `PteroHub\Firewall` PHP namespace, `pterohub_firewall_*` database tables, `PTEROHUB-FIREWALL` chain and `pterohub-firewall-*` systemd units and paths. These are compatibility identifiers, not a second product. Existing agents 1.1.0 remain compatible; use the in-place `--upgrade` command on each node to enable network detection, without rotating tokens or reinstalling policies. The admin status and server status refresh every five seconds; published rules are separate from draft edits. Global summaries are potential port matches, not a proof of effective filtering.
+
+## Experimental protection
+See [Protection](docs/PROTECTION.md). This preview requires live staging validation.
+
+### 1.3.2 preview upgrade
+Install the 1.3.2 extension with `--enable --replace`, then upgrade the agent using `bash install.sh --upgrade` from the extracted `agent` directory. Existing 1.2.0 agents support the original four protection types; upgrade before using new filters or disabling individual protection entries. See [Protection](docs/PROTECTION.md). This is a preview, not a production certification.

@@ -41,13 +41,17 @@ class Controller {
         abort_unless($row && $row->token_hash && is_string($token) && preg_match('/^[a-f0-9]{64}$/D',$token) && hash_equals($row->token_hash,hash('sha256',$token)),401);
         $version=$r->header('X-Firewall-Version','1.0.0'); if(!preg_match('/^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$/D',$version)) $version='1.0.0';
         $servers=ServerController::nodePolicies($node);
-        $compatible=version_compare($version,'1.1.0','>=');
+        $advanced=false; foreach($servers as $s) foreach($s['allocations'] as $a) if(!empty($a['protections'])) $advanced=true;
+        $modern=false; foreach($servers as $s) foreach($s['allocations'] as $a) foreach($a['protections']??[] as $p) if(!in_array($p['type'],['source_rate','global_rate','syn_rate','new_rate'],true)||($p['enabled']??true)===false) $modern=true;
+        $paused=false; foreach($servers as $s) foreach($s['allocations'] as $a) if(($a['enabled']??true)===false) $paused=true;
+        $minimum=$paused?'1.2.2':($modern?'1.2.1':($advanced?'1.2.0':'1.1.0')); $compatible=version_compare($version,$minimum,'>=');
         $stats=[]; $rawStats=$r->header('X-Firewall-Server-Stats','{}');
-        if(is_string($rawStats)&&strlen($rawStats)<=4096){$parsed=json_decode($rawStats,true); if(is_array($parsed)&&count($parsed)<=16) foreach($parsed as $id=>$rowStats) if(is_string($id)&&preg_match('/^[a-fA-F0-9-]{36}$/D',$id)&&is_array($rowStats)&&is_int($rowStats['allow']??null)&&is_int($rowStats['deny']??null)&&$rowStats['allow']>=0&&$rowStats['deny']>=0) $stats[$id]=['allow'=>$rowStats['allow'],'deny'=>$rowStats['deny']];}
+        if(is_string($rawStats)&&strlen($rawStats)<=4096){$parsed=json_decode($rawStats,true); if(is_array($parsed)&&count($parsed)<=16) foreach($parsed as $id=>$rowStats) if(is_string($id)&&preg_match('/^[a-fA-F0-9-]{36}$/D',$id)&&is_array($rowStats)&&is_int($rowStats['allow']??null)&&is_int($rowStats['deny']??null)&&$rowStats['allow']>=0&&$rowStats['deny']>=0) $stats[$id]=['allow'=>$rowStats['allow'],'deny'=>$rowStats['deny'],'monitor'=>is_int($rowStats['monitor']??null)&&$rowStats['monitor']>=0?$rowStats['monitor']:null];}
+        foreach($stats as $id=>&$entry){ $details=$parsed[$id]['protections']??null; if(is_array($details)&&count($details)<=128){ $entry['protections']=[]; foreach($details as $key=>$value) if(is_string($key)&&preg_match('/^[0-9]{1,10}:(tcp|udp):(source_rate|global_rate|syn_rate|new_rate|connection_limit|ttl|size):(monitor|deny)$/D',$key)&&is_int($value)&&$value>=0) $entry['protections'][$key]=$value; }} unset($entry);
         $inventory=DockerInventory::parse($r->header('X-Firewall-Docker-Inventory'));
         $rev=$r->header('X-Firewall-Applied','');$status=$r->header('X-Firewall-Status','');
         $this->row($uuid)->where('token_hash',$row->token_hash)->update(['last_seen'=>now(),'agent_version'=>$version,'docker_inventory'=>$inventory?json_encode($inventory,JSON_THROW_ON_ERROR):null,'server_stats'=>json_encode($stats,JSON_THROW_ON_ERROR),'applied_revision'=>(!$servers||$compatible)&&ctype_digit($rev)&&strlen($rev)<19?(int)$rev:null,'agent_status'=>substr(preg_replace('/[^\x20-\x7e]/','',$status),0,1000)]);
-        if($servers&&!$compatible) return response()->json(['message'=>'Node agent must be upgraded to 1.1.0.'],409)->header('Cache-Control','no-store');
+        if($servers&&!$compatible) return response()->json(['message'=>'Node agent must be upgraded to '.$minimum.'.'],409)->header('Cache-Control','no-store');
         $policy=$row->policy?json_decode($row->policy,true):null;
         if($policy!==null && $compatible) $policy['servers']=$servers;
         return response()->json(['revision'=>(int)$row->revision,'policy'=>$policy])->header('Cache-Control','no-store');

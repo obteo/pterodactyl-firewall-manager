@@ -1,3 +1,18 @@
+## 1.3.2 preview
+
+- Responsive aggregate statistic cards and per-protection counters with bounded telemetry.
+- Allocation pause/resume retaining settings, requiring agent 1.2.2.
+- Generic monitor-only game preset groups; existing protections preserved.
+- No database migration. Protocol-specific filtering and advanced stateful tracking remain deferred.
+
+# 1.3.1 preview
+
+- Add TCP connection limit, minimum TTL and packet size filters; optional enable toggle, server monitor totals, activity tab, compact protection controls and generic UDP monitor baseline. Agent 1.2.1 required for new types.
+
+## 1.3.0 preview
+- Experimental per-allocation source/global packet and TCP SYN/NEW rate limits, monitor or enforce. Agent 1.2.0.
+- Existing policies remain unchanged.
+
 # Changelog
 
 ## 1.2.6

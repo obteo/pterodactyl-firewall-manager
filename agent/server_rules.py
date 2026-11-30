@@ -1,5 +1,5 @@
 """Compile delegated rules only for Docker-confirmed, published allocations."""
-import ipaddress,json,re
+import ipaddress,json,re,hashlib
 DOCKER='/usr/bin/docker'
 UUID=re.compile(r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}')
 
@@ -39,6 +39,30 @@ def bindings(run,servers):
         result[u]=sorted(set(ports))
     return result
 
+def checked_protections(items):
+    if not isinstance(items,list) or len(items)>6: raise ValueError('Invalid protection count')
+    seen=set(); out=[]
+    for r in items:
+        t,p,m,rate,burst=(r[k] for k in ('type','protocol','mode','rate','burst'))
+        if t not in ('source_rate','global_rate','syn_rate','new_rate','connection_limit','ttl','size') or p not in ('tcp','udp') or m not in ('monitor','enforce') or type(rate) is not int or type(burst) is not int or not 1<=rate<=100000 or not 1<=burst<=100000 or (t in ('syn_rate','new_rate','connection_limit') and p!='tcp') or (t=='ttl' and rate>255) or (t=='size' and not 20<=rate<=burst<=65535) or type(r.get('enabled',True)) is not bool or (t,p) in seen: raise ValueError('Invalid protection')
+        seen.add((t,p)); out.append((t,p,m,rate,burst)) if r.get("enabled",True) else None
+    return out
+
+def protection_rules(items,proto,base,tag,scope):
+    out=[]
+    for t,p,m,rate,burst in items:
+        if p!=proto: continue
+        name='pfw'+hashlib.sha256(repr((scope,t,p,rate,burst)).encode()).hexdigest()[:12]
+        extra=' --syn' if t=='syn_rate' else ' -m conntrack --ctstate NEW' if t=='new_rate' else ''
+        match=f' -m hashlimit --hashlimit-above {rate}/second --hashlimit-burst {burst} --hashlimit-name {name} --hashlimit-htable-size 1024 --hashlimit-htable-max 4096 --hashlimit-htable-expire 10000'
+        match+=' --hashlimit-mode '+('dstip' if t=='global_rate' else 'srcip')
+        if t=='connection_limit': match=f' -m connlimit --connlimit-above {rate} --connlimit-mask 32 --connlimit-saddr'; extra=' --syn'
+        if t=='ttl': match=f' -m ttl --ttl-lt {rate}'; extra=''
+        if t=='size': match=f' -m length ! --length {rate}:{burst}'; extra=''
+        # No target means count and continue, not accept or return.
+        out.append(base+extra+match+tag+('deny' if m=='enforce' else 'monitor')+':'+t+(' -j DROP' if m=='enforce' else ''))
+    return out
+
 def compile_rules(servers,bound,interfaces,geo,chain,emergency=False):
     if not isinstance(servers,list) or len(servers)>16: raise ValueError('Invalid server policy count')
     if not isinstance(interfaces,list) or not 1<=len(interfaces)<=4 or any(not isinstance(i,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,14}',i) for i in interfaces): raise ValueError('Invalid server firewall interfaces')
@@ -53,6 +77,9 @@ def compile_rules(servers,bound,interfaces,geo,chain,emergency=False):
             aid=a['allocation_id']; ip=ipv4(a['ip']); port=valid_port(a['port']); rules=a['rules']
             if type(aid) is not int or aid<1 or aid in ids or ip=='0.0.0.0': raise ValueError('Invalid or duplicate allocation')
             ids.add(aid)
+            if type(a.get('enabled',True)) is not bool: raise ValueError('Invalid allocation enabled flag')
+            if not a.get('enabled',True): continue
+            protections=checked_protections(a.get('protections',[]))
             for protocol in ('tcp','udp'):
                 if a['default_'+protocol] not in ('allow','deny'): raise ValueError('Invalid default policy')
             if not isinstance(rules,list) or len(rules)>32: raise ValueError('Invalid rule count')
@@ -94,6 +121,7 @@ def compile_rules(servers,bound,interfaces,geo,chain,emergency=False):
                         tag=f' -m comment --comment pfw:{u}:{aid}:{proto}:'
                         if emergency or geo_failed:
                             out.append(b+tag+'deny -j DROP'); continue
+                        out.extend(protection_rules(protections,proto,b,tag,(u,aid,iface,cip,cport)))
                         for _,action,_,source,values in rr:
                             verdict=tag+action+' -j '+('RETURN' if action=='allow' else 'DROP')
                             if source=='any': out.append(b+verdict)

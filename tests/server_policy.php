@@ -15,5 +15,14 @@ foreach(['foreign allocation','invalid country','duplicate priority','invalid so
     switch($test){case 'foreign allocation':$bad[0]['allocation_id']=10;break;case 'invalid country':$bad[0]['rules'][0]['values']=['DE;id'];break;case 'duplicate priority':$bad[0]['rules'][]=$rule;break;case 'invalid source':$bad[0]['rules'][0]['source']='ip';$bad[0]['rules'][0]['values']=['1.2.3.4 -j ACCEPT'];break;case 'invalid action':$bad[0]['rules'][0]['action']='ACCEPT';break;}
     try{ServerPolicy::clean($bad,$allocations);throw new \RuntimeException('Accepted '.$test);}catch(\Illuminate\Validation\ValidationException $e){}
 }
-echo "PHP: 7 validation checks passed\n";
+$base=['type'=>'ttl','protocol'=>'udp','mode'=>'monitor','rate'=>4,'burst'=>2000,'enabled'=>false];
+if(ServerPolicy::protections([$base])[0]['enabled']!==false) throw new \RuntimeException('Disabled flag lost');
+foreach([['rate'=>256],['enabled'=>'false'],['type'=>'connection_limit'],['type'=>'size','rate'=>1500,'burst'=>20]] as $changes) {
+ try{ServerPolicy::protections([array_replace($base,$changes)]);throw new \RuntimeException('Invalid protection accepted');}catch(\Illuminate\Validation\ValidationException $e){}
+}
+$paused=$input; $paused[0]['enabled']=false;
+if(ServerPolicy::clean($paused,$allocations)[0]['enabled']!==false) throw new \RuntimeException('Pause flag lost');
+$paused[0]['enabled']='false';
+try{ServerPolicy::clean($paused,$allocations);throw new \RuntimeException('Invalid pause flag accepted');}catch(\Illuminate\Validation\ValidationException $e){}
+echo "PHP: 14 validation checks passed\n";
 }

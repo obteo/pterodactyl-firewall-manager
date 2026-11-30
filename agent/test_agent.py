@@ -28,5 +28,12 @@ class RulesTest(unittest.TestCase):
     def test_server_counters(self):
         u='12345678-1234-1234-1234-123456789abc'
         lines=f'[8:160] -A PTEROHUB-FIREWALL -m comment --comment "pfw:{u}:1:udp:deny" -j DROP\n[3:60] -A PTEROHUB-FIREWALL -m comment --comment pfw:{u}:1:udp:allow -j RETURN\n[5:100] -A PTEROHUB-FIREWALL -m comment --comment pfw:{u}:2:tcp:deny -j DROP\n'
-        with patch.object(a,'run',return_value=lines): self.assertEqual(json.loads(a.server_counts()),{u:{'allow':3,'deny':13}})
+        with patch.object(a,'run',return_value=lines): self.assertEqual(json.loads(a.server_counts()),{u:{'allow':3,'deny':13,'monitor':0}})
+    def test_detailed_counters(self):
+        u='12345678-1234-1234-1234-123456789abc'
+        lines=f'[8:160] -A PTEROHUB-FIREWALL --comment "pfw:{u}:1:udp:deny:source_rate" -j DROP\n[3:60] -A PTEROHUB-FIREWALL --comment pfw:{u}:1:udp:monitor:ttl\n[5:100] -A PTEROHUB-FIREWALL --comment pfw:{u}:2:tcp:deny -j DROP\n'
+        # Real iptables output includes match modules before --comment.
+        lines=lines.replace(' --comment',' -m comment --comment')
+        with patch.object(a,'run',return_value=lines):
+            self.assertEqual(json.loads(a.server_counts()),{u:{'allow':0,'deny':13,'monitor':3,'protections':{'1:udp:source_rate:deny':8,'1:udp:ttl:monitor':3}}})
 if __name__=='__main__':unittest.main()

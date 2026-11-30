@@ -10,13 +10,13 @@ if [[ ${1:-} == '--upgrade' ]]; then
     [[ $# -eq 1 ]] || { echo 'Usage: install.sh --upgrade'; exit 1; }
     [[ -f /etc/pterohub-firewall/config.json && -f /opt/pterohub-firewall/firewall_agent.py ]] || { echo 'Existing agent not found; use the initial installation procedure.'; exit 1; }
     systemctl is-active --quiet pterohub-firewall-poll.timer || { echo 'Polling timer is not active; review the installation before upgrading.'; exit 1; }
-    python3 -c 'from pathlib import Path; [compile(Path(p).read_text(), p, "exec") for p in ("network_inventory.py", "firewall_agent.py")]'
+    python3 -c 'from pathlib import Path; [compile(Path(p).read_text(), p, "exec") for p in ("network_inventory.py", "server_rules.py", "firewall_agent.py")]'
     # New module first, then atomic replacement of the entry point.
-    for file in network_inventory.py firewall_agent.py; do
+    for file in network_inventory.py server_rules.py firewall_agent.py; do
         install -m 755 "$file" "/opt/pterohub-firewall/$file.new"
         mv -f "/opt/pterohub-firewall/$file.new" "/opt/pterohub-firewall/$file"
     done
-    echo 'Agent 1.1.1 upgraded. Existing credentials, cached policy, rules and timers retained. Inventory is reported at the next poll.'
+    echo 'Agent 1.2.2 upgraded. Existing credentials, cached policy, rules and timers retained. Inventory is reported at the next poll.'
     exit 0
 fi
 # Prepare only: the initial install must not apply any firewall rules.

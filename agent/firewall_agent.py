@@ -96,10 +96,17 @@ def server_counts():
     try:
         text=run(['/usr/sbin/iptables-save','-c','-t','filter']); stats={}
         for line in text.splitlines():
-            m=re.match(r'^\[(\d+):(\d+)\] -A '+CHAIN+r' .*--comment "?pfw:([a-fA-F0-9-]{36}):[0-9]+:(?:tcp|udp):(allow|deny)"?(?: |$)',line)
+            m=re.match(r'^\[(\d+):(\d+)\] -A '+CHAIN+r' .*--comment "?pfw:([a-fA-F0-9-]{36}):([0-9]+):(tcp|udp):(allow|deny|monitor)(?::([a-z_]+))?"?(?: |$)',line)
             if not m: continue
-            n,_,u,action=m.groups(); row=stats.setdefault(u,{'allow':0,'deny':0}); row[action]=min(9223372036854775807,row[action]+int(n))
-        return json.dumps(stats,separators=(',',':')) if len(stats)<=16 else '{}'
+            n,_,u,aid,proto,action,kind=m.groups(); row=stats.setdefault(u,{'allow':0,'deny':0,'monitor':0}); row[action]=min(9223372036854775807,row[action]+int(n))
+            if kind:
+                key=f'{aid}:{proto}:{kind}:{action}'; details=row.setdefault('protections',{}); details[key]=min(9223372036854775807,details.get(key,0)+int(n))
+        if len(stats)>16: return '{}'
+        raw=json.dumps(stats,separators=(',',':'))
+        if len(raw)>4096:
+            for row in stats.values(): row.pop('protections',None)
+            raw=json.dumps(stats,separators=(',',':'))
+        return raw
     except Exception: return '{}'
 
 def fetch(cfg,state):
@@ -107,7 +114,7 @@ def fetch(cfg,state):
     if parts.scheme!='https' or not parts.hostname or parts.username or parts.password or parts.query or parts.fragment or parts.path not in ('','/'): raise ValueError('panel_url must be a plain HTTPS origin')
     uuid=cfg['node_uuid']; token=cfg['token']
     if not re.fullmatch(r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}',uuid) or not re.fullmatch(r'[a-f0-9]{64}',token): raise ValueError('invalid node credentials')
-    headers={'Authorization':'Bearer '+token,'Accept':'application/json','User-Agent':'Pterodactyl-Firewall/1.1.1','X-Firewall-Version':'1.1.1','X-Firewall-Applied':str(state.get('revision','')),'X-Firewall-Status':(str(state.get('message',''))+counts())[:500].encode('ascii','replace').decode().replace('\n',' ').replace('\r',' ')}
+    headers={'Authorization':'Bearer '+token,'Accept':'application/json','User-Agent':'Pterodactyl-Firewall/1.2.2','X-Firewall-Version':'1.2.2','X-Firewall-Applied':str(state.get('revision','')),'X-Firewall-Status':(str(state.get('message',''))+counts())[:500].encode('ascii','replace').decode().replace('\n',' ').replace('\r',' ')}
     headers['X-Firewall-Server-Stats']=server_counts()
     headers['X-Firewall-Docker-Inventory']=inventory_header(lambda args: run(args,timeout=5))
     req=Request(f'{url}/extensions/firewall-manager/agent/{uuid}',headers=headers)
